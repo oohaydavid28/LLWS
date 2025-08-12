@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Game Picks</title>
+<style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; }
+    h1 { text-align: center; }
+    .game { margin-bottom: 15px; }
+    label { margin-right: 15px; }
+    input[type="text"], input[type="email"], input[type="number"] {
+        padding: 6px; 
+        margin: 5px 0; 
+        width: auto; 
+        min-width: 200px;
+    }
+    .hidden { display: none; }
+    button { padding: 10px 20px; background: green; color: white; border: none; cursor: pointer; }
+    fieldset { border: 1px solid #ccc; padding: 10px; margin-bottom: 15px; }
+    legend { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>LLWS 2025 Bracket Predictions</h1>
+
+<div style="border: 2px solid #333; padding: 15px; margin-bottom: 20px; background-color: #f8f8f8; max-width: 800px; margin-left: auto; margin-right: auto; font-family: Arial, sans-serif; line-height: 1.5;">
+    <h2 style="margin-top: 0; text-align: center;">🏆 Bracket Challenge Rules</h2>
+    <p>
+        This is a March Madness style bracket prediction contest. Scoring will be on a linear basis:
+    </p>
+    <ul style="margin: 0 0 10px 20px;">
+        <li>Round 1 games = <strong>1 point</strong> each</li>
+        <li>Round 2 games = <strong>2 points</strong> each</li>
+        <li>Round 3 games = <strong>3 points</strong> each, and so on</li>
+    </ul>
+    <p>
+        Loser bracket games follow the same scoring system, with the first round in the loser bracket starting at <strong>1 point</strong>.
+    </p>
+    <p>
+        The bracket with the <strong>most points</strong> at the end wins and will receive <strong>100% of the prize pool</strong>.
+    </p>
+    <h3 style="margin-bottom: 5px;">Tie Breakers</h3>
+    <ol style="margin: 0 0 10px 20px;">
+        <li>Closest guess to the <strong>total runs</strong> in the USA vs International Championship game.</li>
+        <li>If still tied, whoever picked the correct <strong>championship game winner</strong> will win.</li>
+        <li>If still tied after both rules above, the prize money will be <strong>split evenly</strong> between tied brackets.</li>
+    </ol>
+</div>
+
+<div style="text-align: center; margin-bottom: 20px;">
+    <img src="LLWS2025_updated.png" 
+         alt="LLWS 2025 Bracket" 
+         style="max-width: 100%; height: auto; border: 1px solid #ccc; cursor: pointer;"
+         onclick="document.getElementById('bracketModal').style.display='flex'">
+</div>
+
+<!-- Modal -->
+<div id="bracketModal" 
+     style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; 
+            background-color:rgba(0,0,0,0.8); justify-content:center; align-items:center;">
+    <span style="position:absolute; top:20px; right:30px; color:white; font-size:40px; cursor:pointer;"
+          onclick="document.getElementById('bracketModal').style.display='none'">&times;</span>
+    <img src="LLWS2025_updated.png" 
+         alt="LLWS 2025 Bracket" 
+         style="max-width:90%; max-height:90%; border:4px solid white; box-shadow:0 0 20px black;">
+</div>
+
+<form id="picksForm" action="https://formspree.io/f/xjkolwdw" method="POST">
+    <label>Name:</label>
+    <input type="text" name="name" required>
+    <label>Email:</label>
+    <input type="email" name="email" required>
+
+    <h2>Games</h2>
+    <div id="games"></div>
+
+    <div id="runsField" class="hidden">
+        <label>Total Runs in Championship Game:</label>
+        <input type="number" name="total_runs" min="0" required>
+    </div>
+
+    <button type="submit" id="submitBtn" disabled>Submit Picks</button>
+</form>
+
+<script>
+
+class Game {
+    constructor(gameId, teams, loseId = null, winId = null, isChampionship = false) {
+        this.gameId = gameId;
+        this.teams = teams;
+        this.loseId = loseId;
+        this.winId = winId;
+    }
+}
+let bracketGames = [
+    new Game(1, ["Puerto Rico", "Venezuela"], 15, 9, false),
+    new Game(2, ["Nevada", "Illinois"], 16, 10, false),
+    new Game(3, ["Panama", "Australia"], 13, 11, false),
+    new Game(4, ["Texas", "Connecticut"], 14, 12, false),
+    new Game(5, ["Japan", "Czech Republic"], 13, 21, false),
+    new Game(6, ["South Carolina", "Massachusetts"], 14, 22, false),
+    new Game(7, ["Mexico", "Chinese Taipei"], 15, 23, false),
+    new Game(8, ["South Dakota", "Pennsylvania"], 16, 24, false),
+    new Game(9, ["Canada"], 18, 21, false),
+    new Game(10, ["Washington"], 17, 22, false),
+    new Game(11, ["Aruba"], 20, 23, false),
+    new Game(12, ["Hawaii"], 19, 24, false),
+    new Game(13, [], 0, 18, false),
+    new Game(14, [], 0, 17, false),
+    new Game(15, [], 0, 20, false),
+    new Game(16, [], 0, 19, false),
+    new Game(17, [], 0, 28, false),
+    new Game(18, [], 0, 27, false),
+    new Game(19, [], 0, 26, false),
+    new Game(20, [], 0, 25, false),
+    new Game(21, [], 25, 29, false),
+    new Game(22, [], 26, 30, false),
+    new Game(23, [], 27, 29, false),
+    new Game(24, [], 28, 30, false),
+    new Game(25, [], 0, 31, false),
+    new Game(26, [], 0, 32, false),
+    new Game(27, [], 0, 31, false),
+    new Game(28, [], 0, 32, false),
+    new Game(29, [], 33, 35, false),
+    new Game(30, [], 34, 36, false),
+    new Game(31, [], 0, 33, false),
+    new Game(32, [], 0, 34, false),
+    new Game(33, [], 0, 35, false),
+    new Game(34, [], 0, 36, false),
+    new Game(35, [], 37, 38, false),
+    new Game(36, [], 37, 38, false),
+    new Game(37, [], 0, 0, true),
+    new Game(38, [], 0, 0, true),
+]
+
+const gamesContainer = document.getElementById('games');
+const runsField = document.getElementById('runsField');
+const submitBtn = document.getElementById('submitBtn');
+
+function createGameElement(game) {
+    if (game.teams.length == 2) {
+        let div = document.createElement('fieldset');
+        div.className = 'game';
+        div.id = `game-${game.gameId}`;
+        let legend = document.createElement('legend');
+        legend.textContent = `Game ${game.gameId}`;
+        div.appendChild(legend);
+
+        let optionA = document.createElement('label');
+        optionA.innerHTML = `<input type="radio" name="${game.gameId}" value="${game.teams ? game.teams[0] : ''}" required> ${game.teams ? game.teams[0] : ''}`;
+        div.appendChild(optionA);
+
+        let optionB = document.createElement('label');
+        optionB.innerHTML = `<input type="radio" name="${game.gameId}" value="${game.teams ? game.teams[1] : ''}" required> ${game.teams ? game.teams[1] : ''}`;
+        div.appendChild(optionB);
+
+        gamesContainer.appendChild(div);
+    }
+}
+
+function updateFutureGames(game) {
+    let selectedInput = document.querySelector(`input[name="${game.gameId}"]:checked`);
+    if (!selectedInput) return;
+
+    let winner = selectedInput.value;
+    let loser = (winner === game.teams[0]) ? game.teams[1] : game.teams[0];
+
+    function updateBracketSlot(bracketGameId, team) {
+        if (!bracketGameId) return;
+        let bracketGame = bracketGames.find(g => g.gameId == bracketGameId);
+        if (!bracketGame) return;
+
+        // Remove old teams from the same source game
+        bracketGame.teams = bracketGame.teams.filter(t => !game.teams.includes(t));
+
+        // Add new team if valid
+        if (!bracketGame.teams.includes(team) && bracketGame.teams.length < 2) {
+            bracketGame.teams.push(team);
+        }
+
+        // Now update the DOM for that game
+        renderOrUpdateGameElement(bracketGame);
+    }
+
+    updateBracketSlot(game.winId, winner);
+    updateBracketSlot(game.loseId, loser);
+}
+
+function renderOrUpdateGameElement(game) {
+    let existingDiv = document.getElementById(`game-${game.gameId}`);
+
+    // Only render if both teams exist
+    if (game.teams.length < 2) {
+        if (existingDiv) existingDiv.style.display = "none";
+        return;
+    }
+
+    if (!existingDiv) {
+        // Create if missing
+        createGameElement(game);
+        existingDiv = document.getElementById(`game-${game.gameId}`);
+    } else {
+        // Update if exists
+        let labels = existingDiv.querySelectorAll("label");
+        labels[0].innerHTML = `<input type="radio" name="${game.gameId}" value="${game.teams[0]}" required> ${game.teams[0]}`;
+        labels[1].innerHTML = `<input type="radio" name="${game.gameId}" value="${game.teams[1]}" required> ${game.teams[1]}`;
+    }
+
+    // Make sure it’s visible
+    existingDiv.style.display = "block";
+}
+
+
+
+
+function checkCompletion() {
+    let allAnswered = bracketGames.every(g => document.querySelector(`input[name="${g.gameId}"]:checked`));
+    if (allAnswered) {
+        runsField.classList.remove('hidden');
+    }
+    let runsFilled = document.querySelector('input[name="total_runs"]').value !== "";
+    submitBtn.disabled = !(allAnswered && runsFilled);
+}
+
+bracketGames.forEach(game => createGameElement(game));
+document.getElementById('picksForm').addEventListener('change', (event) => {
+    updateFutureGames(bracketGames.find(g => g.gameId == event.target.name));
+    checkCompletion();
+});
+document.querySelector('input[name="total_runs"]').addEventListener('input', checkCompletion);
+</script>
+
+</body>
+</html>
